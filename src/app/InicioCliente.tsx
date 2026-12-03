@@ -26,7 +26,7 @@ import { FOTOS, foto } from '@/lib/fotos'
 
 const CSS = [
   'system.css', 'ui/cards.css', 'motion/motion.css', 'backgrounds/backgrounds.css', 'layout/layout.css',
-  'icons/icon.css', 'ui/base.css', 'ui/window/fragment.css', 'layout/demo.css', 'inicio.css?v=16', // bump v when the file changes, so browsers drop the old copy
+  'icons/icon.css', 'ui/base.css', 'ui/window/fragment.css', 'layout/demo.css', 'inicio.css?v=19', // bump v when the file changes, so browsers drop the old copy
 ]
 const SCRIPTS = ['system.js', 'motion/motion.js', 'layout/layout.js']
 // Copán's ball court, public domain (Talk2winik, Wikimedia Commons), credited in the footer
@@ -83,6 +83,9 @@ export default function InicioCliente() {
   const [origen, setOrigen] = useState('SPS')
   const [destino, setDestino] = useState('TGU')
   const [fecha, setFecha] = useState('')
+  // one way or round trip; a round trip also asks the return date (never before the trip out)
+  const [vuelta, setVuelta] = useState(false)
+  const [regreso, setRegreso] = useState('')
   const [hoy, setHoy] = useState('') // read in the browser: the page is built once per release
   useEffect(() => { const d = hoyHonduras(); setHoy(d); setFecha(f => f || d) }, [])
 
@@ -108,7 +111,7 @@ export default function InicioCliente() {
 
   // The search as a link, from what the form holds now: the form, the bar's button and the close all go here.
   // A full page load, so the results page does not keep the home page's kit flags on <html>.
-  const urlBusqueda = `/resultados?${new URLSearchParams({ origen, destino, fecha })}`
+  const urlBusqueda = `/resultados?${new URLSearchParams({ origen, destino, fecha, ...(vuelta && regreso ? { regreso } : {}) })}`
   function buscar(e: React.FormEvent) {
     e.preventDefault()
     if (origen === destino) return
@@ -171,7 +174,15 @@ html[data-tema="claro"] {
             <div className="hero__text span-5">
               <h1 id="hero-h">{T.hero.h1}</h1>
               <p className="hero__lead">{T.hero.lead}</p>
-              <form id="buscar" className="buscador" onSubmit={buscar}>
+              <form id="buscar" className={`buscador${vuelta ? ' buscador--vuelta' : ''}`} onSubmit={buscar}>
+                <div className="tipo-viaje" role="radiogroup" aria-label={T.hero.tipo}>
+                  {([false, true] as const).map(v => (
+                    <button key={String(v)} type="button" role="radio" aria-checked={vuelta === v}
+                      onClick={() => { setVuelta(v); if (v && (!regreso || regreso < fecha)) setRegreso(fecha) }}>
+                      {v ? T.hero.idaVuelta : T.hero.soloIda}
+                    </button>
+                  ))}
+                </div>
                 <div className="field"><label htmlFor="origen">{T.hero.origen}</label>
                   <select id="origen" value={origen} onChange={e => cambiarOrigen(e.target.value)}>
                     {origenes.map(c => <option key={c.codigo} value={c.codigo}>{c.nombre}</option>)}
@@ -180,8 +191,13 @@ html[data-tema="claro"] {
                   <select id="destino" value={destino} onChange={e => setDestino(e.target.value)}>
                     {destinos.map(c => <option key={c.codigo} value={c.codigo}>{c.nombre}</option>)}
                   </select></div>
-                <div className="field"><label htmlFor="fecha">{T.hero.fecha}</label>
-                  <input id="fecha" type="date" value={fecha} min={hoy} required onChange={e => setFecha(e.target.value)} /></div>
+                <div className="field field--fecha"><label htmlFor="fecha">{vuelta ? T.hero.ida : T.hero.fecha}</label>
+                  <input id="fecha" type="date" value={fecha} min={hoy} required
+                    onChange={e => { setFecha(e.target.value); if (regreso && regreso < e.target.value) setRegreso(e.target.value) }} /></div>
+                {vuelta && (
+                  <div className="field field--regreso"><label htmlFor="regreso">{T.hero.regreso}</label>
+                    <input id="regreso" type="date" value={regreso} min={fecha || hoy} required onChange={e => setRegreso(e.target.value)} /></div>
+                )}
                 <div className="btn-row"><button className="btn btn--primary" type="submit">{T.accion}{flecha}</button></div>
               </form>
               <p className="hero__proof">{T.hero.prueba}</p>
