@@ -22,13 +22,17 @@ type Props = {
   destino: string
   fecha: string    // YYYY-MM-DD
   proximoDia: string | null // next day with buses when `viajes` is empty, null if the route has none
+  redondo: Redondo | null   // a round trip: both legs, and which one is shown
 }
+
+type Tramo = { href: string; origen: string; destino: string; fecha: string }
+export type Redondo = { enVuelta: boolean; ida: Tramo; vuelta: Tramo }
 
 /**
  * Results screen: the day's departures in the same window the home page shows (filters, list, seat map),
  * here with the real trips and live seats; Continue opens the booking window on the passengers' step.
  */
-export default function ResultadosClient({ viajes, origen, destino, fecha, proximoDia }: Props) {
+export default function ResultadosClient({ viajes, origen, destino, fecha, proximoDia, redondo }: Props) {
   const { t, locale } = useLang()
   const [elegidoId, setElegidoId] = useState<string | null>(viajes[0]?.id ?? null)
   const [marcados, setMarcados] = useState<string[]>([])
@@ -68,6 +72,17 @@ export default function ResultadosClient({ viajes, origen, destino, fecha, proxi
 
       {/* Route and date being shown */}
       <div style={S.subhead}>
+        {redondo && (
+          // round trip: the two legs as tabs; each is its own booking
+          <nav className="tramos" aria-label={t.idaYVuelta}>
+            {([['ida', redondo.ida], ['vuelta', redondo.vuelta]] as const).map(([k, tr], i) => (
+              <a key={k} href={tr.href} className={`tramo${(k === 'vuelta') === redondo.enVuelta ? ' is-on' : ''}`} aria-current={(k === 'vuelta') === redondo.enVuelta ? 'page' : undefined}>
+                <b>{i + 1} · {k === 'ida' ? t.ida : t.regreso}</b>
+                <small>{nombreTerminal(tr.origen)} → {nombreTerminal(tr.destino)} · {formatoDia(tr.fecha, locale)}</small>
+              </a>
+            ))}
+          </nav>
+        )}
         <h1 className="sb-titulo-pagina" style={S.shRuta}>{ruta}</h1>
         <span style={S.shFecha}>{formatoDia(fecha, locale)}</span>
         <a href="/" style={S.shEdit}>{t.editar}</a>
@@ -90,6 +105,7 @@ export default function ResultadosClient({ viajes, origen, destino, fecha, proxi
 
       {comprando && viaje && (
         <ModalCompra viaje={viaje} inicial={asientos.filter(a => tuyos.includes(a.id))}
+          siguiente={redondo && !redondo.enVuelta ? { href: redondo.vuelta.href, texto: t.reservarRegreso } : undefined}
           onCerrar={() => { setComprando(false); setMarcados([]) }} />
       )}
       <SiteFooter />

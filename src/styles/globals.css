@@ -364,3 +364,11 @@ html[data-tema="claro"] :is(.sb-ventana, .marco-foto) .vv { background: rgb(255 
 html[data-tema="claro"] { --marca-placa: #fff; --marca-borde: #e2e2e2; --marca-pico: #161616; }
 /* the kit sets its logo icons to 24px; the macaw keeps the size it is drawn at */
 .nav__logo svg { width: 32px !important; height: 32px !important; }
+
+/* round trip on the results page: the two legs as tabs over the title */
+.tramos { width: 100%; display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .25rem; }
+.tramo { display: grid; gap: 2px; padding: .55rem 1rem; border: 1px solid var(--borde); border-radius: var(--radio-campo); color: var(--tenue); transition: border-color .2s, background-color .2s; }
+.tramo b { color: var(--tinta); font-weight: 700; font-size: .95rem; }
+.tramo small { font-size: .85rem; }
+.tramo:hover { border-color: var(--tinta); }
+.tramo.is-on { border-color: var(--guacamaya); background: color-mix(in srgb, var(--guacamaya) 14%, transparent); }

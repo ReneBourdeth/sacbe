@@ -4,7 +4,12 @@
 /* ── Hero: the search form takes the place of the hero's buttons ── */
 .buscador { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4) var(--s-3); margin-top: var(--s-6); }
 .buscador .field { display: grid; gap: var(--s-2); min-width: 0; }
-.buscador .field:nth-child(3) { grid-column: 1 / -1; }
+.buscador .field--fecha { grid-column: 1 / -1; }
+.buscador--vuelta .field--fecha { grid-column: auto; }
+/* one way / round trip: two pills over the fields, the chosen one filled */
+.tipo-viaje { grid-column: 1 / -1; display: inline-flex; justify-self: start; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; }
+.tipo-viaje button { height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: 500 14px/1 var(--font-text); cursor: pointer; transition: background-color .2s, color .2s; }
+.tipo-viaje button[aria-checked="true"] { background: var(--ink); color: var(--p-bg, #000); }
 .buscador label { font-size: var(--t-small); font-weight: 500; color: var(--muted); }
 .buscador select, .buscador input { height: 48px; width: 100%; min-width: 0; padding: 0 var(--s-4); font: 400 16px/1 var(--font-text);
   color: var(--ink); background: var(--p-surface); border: 1px solid var(--line); border-radius: var(--r-sm); }
@@ -14,7 +19,8 @@
 /* a phone: from and to side by side, the date and the button on one row, the company line in the footer's place */
 @media (max-width: 639px) {
   .buscador { grid-template-columns: 1fr 1fr; gap: var(--s-3); margin-top: var(--s-4); }
-  .buscador .field:nth-child(3) { grid-column: auto; }
+  .buscador .field--fecha { grid-column: auto; }
+  .buscador.buscador--vuelta .btn-row { grid-column: 1 / -1; }
   .buscador .btn-row { grid-column: auto; margin-top: 0; align-self: end; }
   .buscador .btn { height: 48px; }
   .buscador .btn .m-arrow { display: none; }
@@ -322,3 +328,6 @@ html[data-tema="claro"] a.d-row:hover { background: rgb(0 0 0 / .04); }
 #pago .frame { display: block !important; position: relative; min-height: 520px; overflow: hidden; }
 #pago .frame > .foto-panel { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 @media (max-width: 639px) { #pago .frame { min-height: 460px; } }
+/* phones: the kit hides the price, so the row has three columns, not four (the name had none left) */
+@media (max-width: 639px) { .hero__art .d-row { grid-template-columns: 52px minmax(0, 1fr) auto !important; }
+  .hero__art .d-win__body { grid-template-columns: minmax(0, 1fr) !important; } /* the kit hides the filter column here */ }

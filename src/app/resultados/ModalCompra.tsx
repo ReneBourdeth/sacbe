@@ -26,6 +26,7 @@ const VACIO: Pasajero = { nombre: '', identidad: '', esMenor: false }
 type Props = {
   viaje: Viaje
   inicial?: Asiento[] // seats already picked in the departures window: the window opens on the passengers
+  siguiente?: { href: string; texto: string } // round trip: after the trip out is booked, go book the trip back
   onCerrar: () => void
 }
 
@@ -33,7 +34,7 @@ type Props = {
  * Booking window for one trip: up to 6 seats in one purchase, one passenger per seat.
  * It owns all booking state, so closing it (which unmounts it) resets everything.
  */
-export default function ModalCompra({ viaje, inicial = [], onCerrar }: Props) {
+export default function ModalCompra({ viaje, inicial = [], siguiente, onCerrar }: Props) {
   const { t, locale } = useLang()
   const { asientos, cargado } = useAsientos(viaje.id)
 
@@ -343,6 +344,7 @@ export default function ModalCompra({ viaje, inicial = [], onCerrar }: Props) {
             ))}
 
             <button className="vm-whatsapp" onClick={compartirWhatsApp}>{whatsappDe ? t.enviarMiWhatsapp : t.whatsapp}</button>
+            {siguiente && <a href={siguiente.href} className="sb-btn" style={{ ...S.btnPagar, display: 'block', textAlign: 'center', marginBottom: '.5rem' }}>{siguiente.texto}</a>}
             <a href="/mis-viajes" style={{ ...S.btnPagar, ...S.btnSecundario }}>{t.verBoletos}</a>
           </div>
         )}
