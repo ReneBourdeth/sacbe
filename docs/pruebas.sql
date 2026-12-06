@@ -91,7 +91,8 @@ begin
   -- ── Staff ──
   perform set_config('request.jwt.claims', json_build_object('sub', staff, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  select count(*)::text into txt from boletos b join viajes v on v.id = b.viaje_id join rutas r on r.id = v.ruta_id where r.empresa_id <> empresa;
+  -- tickets the staff login bought as a passenger are its own to see; only others' count
+  select count(*)::text into txt from boletos b join viajes v on v.id = b.viaje_id join rutas r on r.id = v.ruta_id where r.empresa_id <> empresa and b.usuario_id <> staff;
   insert into _pruebas (prueba, esperado, obtenido) values ('staff see no other company''s tickets', '0', txt);
 
   begin perform cancelar_boleto(ids[3]); txt := 'cancelled'; exception when others then txt := sqlerrm; end;
@@ -105,6 +106,13 @@ begin
   begin perform validar_boleto('P-3'); txt := 'boarded'; exception when others then txt := sqlerrm; end;
   insert into _pruebas (prueba, esperado, obtenido) values ('unpaid ticket cannot board', 'NO_PAGADO', txt);
   perform marcar_boleto_pagado(ids[3]);
+  -- the test trip leaves tomorrow or later: boarding today must be refused
+  begin perform validar_boleto('P-3'); txt := 'boarded'; exception when others then txt := sqlerrm; end;
+  insert into _pruebas (prueba, esperado, obtenido) values ('ticket for another day cannot board', 'OTRO_DIA', txt);
+  -- move the trip to later today (rolled back at the end), then it boards
+  reset role;
+  update viajes set salida = now() + interval '1 minute', llegada_est = now() + interval '4 hours' where id = v_viaje;
+  set local role authenticated;
   begin perform validar_boleto('P-3'); txt := 'boarded'; exception when others then txt := sqlerrm; end;
   insert into _pruebas (prueba, esperado, obtenido) values ('paid ticket boards', 'boarded', txt);
   begin perform validar_boleto('P-3'); txt := 'boarded'; exception when others then txt := sqlerrm; end;

@@ -23,8 +23,8 @@ declare
   v_precio numeric(8,2);
   v_boleto uuid;
 begin
-  -- Only signed-in users can book, and at most 6 seats per trip each,
-  -- so nobody can block a whole bus with a script.
+  -- A login is required (guests get an anonymous one), at most 6 seats per trip each.
+  -- Newer version with a lock and unpaid-seat expiry: docs/admin-y-arreglos.sql.
   if auth.uid() is null then
     raise exception 'LOGIN_REQUERIDO';
   end if;
@@ -65,7 +65,7 @@ begin
     nombre_pasajero, identidad_pas, es_menor,
     tutor_nombre, tutor_identidad, precio_final, estado
   ) values (
-    auth.uid(),            -- always set: guests are refused above
+    auth.uid(),            -- always set: a login is required above
     p_viaje_id, p_asiento_id, p_codigo_qr,
     trim(p_nombre_pasajero), trim(p_identidad_pas), p_es_menor,
     p_tutor_nombre, p_tutor_identidad, v_precio, 'reservado'
@@ -77,7 +77,7 @@ end;
 $$;
 
 revoke all on function reservar_asiento(uuid, uuid, text, text, text, boolean, text, text) from public;
-grant execute on function reservar_asiento(uuid, uuid, text, text, text, boolean, text, text) to authenticated;  -- guests can't book
+grant execute on function reservar_asiento(uuid, uuid, text, text, text, boolean, text, text) to authenticated;  -- includes guests' anonymous logins
 
 -- ── SEVERAL SEATS IN ONE PURCHASE ────────────────────────────
 -- Book several seats on one trip in one go (max 6). Runs as a single statement,

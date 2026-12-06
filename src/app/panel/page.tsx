@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient, type Boleto, type Clase } from '@/lib/supabase'
-import { getMiEmpresa, getViajesEmpresa, marcarPagado, marcarReembolsado } from '@/lib/api'
+import { elegirEmpresa, getMiEmpresa, getViajesEmpresa, marcarPagado, marcarReembolsado, soyAdmin } from '@/lib/api'
 import { useLang } from '@/lib/i18n'
 import { formatoHora, hoyHonduras } from '@/lib/fecha'
 import { nombreTerminal } from '@/lib/terminales'
@@ -10,6 +10,7 @@ import SiteHeader, { SiteFooter } from '@/components/SiteHeader'
 import Escaner from './Escaner'
 import Horarios, { EditarViaje } from './Horarios'
 import Ingresos from './Ingresos'
+import Admin from './Admin'
 
 // Shape returned by getViajesEmpresa
 type ViajeEmpresa = {
@@ -34,6 +35,7 @@ export default function PanelPage() {
   const [logueado, setLogueado] = useState(false)
   const [empresa, setEmpresa] = useState<{ id: string; nombre: string } | null>(null)
   const [sinAcceso, setSinAcceso] = useState(false)
+  const [admin, setAdmin] = useState(false) // Sacbé admin: sees every company and picks which one to run
   const [errorCarga, setErrorCarga] = useState(false)
   const [email, setEmail] = useState('')
   const [contrasena, setContrasena] = useState('')
@@ -46,9 +48,10 @@ export default function PanelPage() {
   async function cargarEmpresa() {
     // Only an empty answer means "not staff"; a failed request is shown as an error
     try {
-      const fila = await getMiEmpresa()
+      const [fila, esAdmin] = await Promise.all([getMiEmpresa(), soyAdmin()])
+      setAdmin(esAdmin)
       if (fila) setEmpresa({ id: fila.empresa_id, nombre: fila.empresas?.nombre ?? '' })
-      else setSinAcceso(true)
+      else if (!esAdmin) setSinAcceso(true)
     } catch {
       setErrorCarga(true)
     }
@@ -89,7 +92,7 @@ export default function PanelPage() {
 
   async function salir() {
     await createClient().auth.signOut()
-    setLogueado(false); setEmpresa(null); setSinAcceso(false); setErrorCarga(false); setViajes(null); setContrasena('')
+    setLogueado(false); setEmpresa(null); setAdmin(false); setSinAcceso(false); setErrorCarga(false); setViajes(null); setContrasena('')
   }
 
   return (
@@ -121,9 +124,13 @@ export default function PanelPage() {
         </div>
       ) : sinAcceso ? (
         <div style={S.card}><p style={S.error}>{t.sinAcceso}</p></div>
-      ) : empresa && (
-        // ── Dashboard ──
+      ) : (
+        // ── Dashboard (an admin first sees every company and picks one) ──
         <div style={S.wrap}>
+          {admin && <Admin empresaId={empresa?.id ?? null} onElegir={async id => {
+            try { await elegirEmpresa(id); await cargarEmpresa(); setRecarga(n => n + 1) } catch { alert(t.errorViajes) }
+          }} />}
+          {empresa && <>
           <h1 className="sb-titulo-pagina" style={{ marginBottom: '.5rem' }}>{empresa.nombre}</h1>
           <Escaner onValidado={() => setRecarga(n => n + 1)} />
           <Ingresos recarga={recarga} />
@@ -189,6 +196,7 @@ export default function PanelPage() {
               </details>
             </section>
           ))}
+          </>}
         </div>
       )}
       <SiteFooter />

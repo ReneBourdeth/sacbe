@@ -13,9 +13,8 @@ import { useAsientos } from './useAsientos'
 import MapaAsientos from './MapaAsientos'
 import { S } from './estilos'
 
-// 1 seats → 2 passengers → 3 payment → 4 confirmation
+// 1 seats → 2 passengers → 3 payment (cash) → 4 confirmation
 type Paso = 1 | 2 | 3 | 4
-type MetodoPago = 'tarjeta' | 'efectivo'
 type Pasajero = { nombre: string; identidad: string; esMenor: boolean }
 type BoletoListo = { numero: string; nombre: string; codigo: string; qr: string }
 
@@ -41,7 +40,6 @@ export default function ModalCompra({ viaje, inicial = [], siguiente, onCerrar }
   const [paso, setPaso] = useState<Paso>(inicial.length ? 2 : 1)
   const [elegidos, setElegidos] = useState<Asiento[]>(inicial)
   const [pasajeros, setPasajeros] = useState<Record<string, Pasajero>>({}) // by seat id
-  const [metodo, setMetodo] = useState<MetodoPago>('tarjeta')
   const [enviando, setEnviando] = useState(false)
   const [logueado, setLogueado] = useState(true) // assume yes until checked, to avoid a flash
   // guests only: the confirmation goes by email (Supabase sends it) or to their WhatsApp (they send it to themselves)
@@ -266,34 +264,11 @@ export default function ModalCompra({ viaje, inicial = [], siguiente, onCerrar }
         {paso === 3 && (
           <div>
             <div style={S.mTitle}>{t.metodoPago}</div>
-            <div style={S.metodos}>
-              {(['tarjeta', 'efectivo'] as const).map(m => (
-                <button key={m} style={{ ...S.metodo, ...(metodo === m ? S.metodoOn : {}) }} onClick={() => setMetodo(m)}>
-                  <div>{m === 'tarjeta' ? '💳' : '💵'}</div>
-                  <div style={{ fontSize: '.95rem', fontWeight: 500, color: 'var(--tinta)' }}>
-                    {m === 'tarjeta' ? t.tarjeta : t.efectivo}
-                  </div>
-                </button>
-              ))}
+            {/* Cash at PagoExpress is the only way to pay; card payments need Stripe (issue #12).
+                A card form that looked real but saved unpaid tickets as "Pagado" was removed. */}
+            <div style={S.infoEfectivo}>
+              💵 {t.efectivoInfoA} <strong style={{ color: 'var(--tinta)' }}>PagoExpress</strong>.
             </div>
-
-            {/* TODO (Sprint 2): replace these demo fields with Stripe's secure card form.
-                Card numbers must never pass through our own code. */}
-            {metodo === 'tarjeta' && (
-              <div className="sb-form2" style={S.cardFields}>
-                <div style={{ ...S.ff, gridColumn: '1/-1' }}>
-                  <label style={S.ffLabel}>{t.numTarjeta}</label>
-                  <input style={S.ffInput} placeholder="4242 4242 4242 4242" maxLength={19} />
-                </div>
-                <div style={S.ff}><label style={S.ffLabel}>{t.vencimiento}</label><input style={S.ffInput} placeholder={t.vencPlaceholder} maxLength={5} /></div>
-                <div style={S.ff}><label style={S.ffLabel}>CVV</label><input style={S.ffInput} placeholder="123" maxLength={3} /></div>
-              </div>
-            )}
-            {metodo === 'efectivo' && (
-              <div style={S.infoEfectivo}>
-                {t.efectivoInfoA} <strong style={{ color: 'var(--tinta)' }}>PagoExpress</strong>.
-              </div>
-            )}
 
             <dl className="tk-filas vm-recibo">
               <div><dt>{t.asiento}</dt><dd>{elegidos.map(a => a.numero).join(', ')}</dd></div>
@@ -314,11 +289,11 @@ export default function ModalCompra({ viaje, inicial = [], siguiente, onCerrar }
         {paso === 4 && boletos.length > 0 && (
           <div>
             {/* Cash: tickets stay "reservado" until the bus company confirms payment in /panel */}
-            <div style={S.mTitle}>{metodo === 'efectivo' ? t.reservaPendiente : t.boletoConfirmado}</div>
-            <p style={S.mSub}>{metodo === 'efectivo' ? t.pagaEnPagoExpress(total) : t.caminoBlanco}</p>
+            <div style={S.mTitle}>{t.reservaPendiente}</div>
+            <p style={S.mSub}>{t.pagaEnPagoExpress(total)}</p>
             {correoEnviado && <p style={{ ...S.mSub, color: 'var(--tinta)', fontWeight: 600 }}>✉ {t.correoEnviado(correoEnviado)}</p>}
             <div className="vm-recibo-caja">
-              <div className="tk-head"><b>{t.reserva} {boletos[0].codigo}{boletos.length > 1 ? ` +${boletos.length - 1}` : ''}</b><span className={`vv-chip${metodo === 'efectivo' ? ' is-pocos' : ''}`}>{metodo === 'efectivo' ? t.estados.reservado : t.estados.pagado}</span></div>
+              <div className="tk-head"><b>{t.reserva} {boletos[0].codigo}{boletos.length > 1 ? ` +${boletos.length - 1}` : ''}</b><span className="vv-chip is-pocos">{t.estados.reservado}</span></div>
               <small>{viaje.empresa} · {formatoFechaHora(viaje.salida, locale)}</small>
               <small>{ruta}</small>
               <dl className="tk-filas">
@@ -327,7 +302,7 @@ export default function ModalCompra({ viaje, inicial = [], siguiente, onCerrar }
                 <div><dt>{t.cargoPorServicio} × {boletos.length}</dt><dd>L {boletos.length * CARGO_SERVICIO}</dd></div>
                 <div className="tk-total"><dt>{t.total}</dt><dd>L {total}</dd></div>
               </dl>
-              {metodo === 'efectivo' && <span className="vm-agencia">PagoExpress</span>}
+              <span className="vm-agencia">PagoExpress</span>
             </div>
 
             {boletos.map(b => (
