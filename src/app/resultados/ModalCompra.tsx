@@ -279,14 +279,14 @@ export default function ModalCompra({ viaje, inicial = [], siguiente, onCerrar }
                 {t.efectivoInfoA} <strong style={{ color: 'var(--tinta)' }}>PagoExpress</strong>.
               </div>
             ) : (
-              // A mockup of the card form: it can't be filled in or sent. Real cards need Stripe (issue #12),
-              // and card numbers must never pass through our own code.
+              // Test mode: the card form holds the standard test card, read-only, so no real card is ever typed
+              // here; nothing is sent or charged and the booking stays "reservado". Real cards need Stripe (issue #12).
               <>
                 <p role="note" className="vm-demo">{t.tarjetaDemo}</p>
-                <div className="sb-form2" aria-disabled="true" style={{ opacity: .55, marginTop: '.875rem' }}>
-                  <div style={{ ...S.ff, gridColumn: '1/-1' }}><label style={S.ffLabel}>{t.numTarjeta}</label><input style={S.ffInput} placeholder="4242 4242 4242 4242" disabled /></div>
-                  <div style={S.ff}><label style={S.ffLabel}>{t.vencimiento}</label><input style={S.ffInput} placeholder={t.vencPlaceholder} disabled /></div>
-                  <div style={S.ff}><label style={S.ffLabel}>CVV</label><input style={S.ffInput} placeholder="123" disabled /></div>
+                <div className="sb-form2" style={{ marginTop: '.875rem' }}>
+                  <div style={{ ...S.ff, gridColumn: '1/-1' }}><label style={S.ffLabel}>{t.numTarjeta}</label><input style={S.ffInput} value="4242 4242 4242 4242" readOnly /></div>
+                  <div style={S.ff}><label style={S.ffLabel}>{t.vencimiento}</label><input style={S.ffInput} value="12/30" readOnly /></div>
+                  <div style={S.ff}><label style={S.ffLabel}>CVV</label><input style={S.ffInput} value="123" readOnly /></div>
                 </div>
               </>
             )}
@@ -299,7 +299,7 @@ export default function ModalCompra({ viaje, inicial = [], siguiente, onCerrar }
             </dl>
             <div style={{ display: 'flex', gap: '.5rem' }}>
               <button style={S.btnBack} onClick={() => setPaso(2)}>{t.atras}</button>
-              <button className="sb-btn" style={{ ...S.btnPagar, flex: 1, opacity: enviando || metodo === 'tarjeta' ? .5 : 1 }} onClick={confirmarCompra} disabled={enviando || metodo === 'tarjeta'}>
+              <button className="sb-btn" style={{ ...S.btnPagar, flex: 1, opacity: enviando ? .7 : 1 }} onClick={confirmarCompra} disabled={enviando}>
                 {enviando ? t.procesando : t.confirmarPagar}
               </button>
             </div>
@@ -309,9 +309,9 @@ export default function ModalCompra({ viaje, inicial = [], siguiente, onCerrar }
         {/* ── STEP 4: CONFIRMATION: the receipt, then one QR card per ticket ── */}
         {paso === 4 && boletos.length > 0 && (
           <div>
-            {/* Cash: tickets stay "reservado" until the bus company confirms payment in /panel */}
-            <div style={S.mTitle}>{t.reservaPendiente}</div>
-            <p style={S.mSub}>{t.pagaEnPagoExpress(total)}</p>
+            {/* Both ways the tickets stay "reservado" until the bus company confirms a cash payment in /panel */}
+            <div style={S.mTitle}>{metodo === 'tarjeta' ? t.pruebaTitulo : t.reservaPendiente}</div>
+            <p style={S.mSub}>{metodo === 'tarjeta' ? t.pruebaSub(total) : t.pagaEnPagoExpress(total)}</p>
             {correoEnviado && <p style={{ ...S.mSub, color: 'var(--tinta)', fontWeight: 600 }}>✉ {t.correoEnviado(correoEnviado)}</p>}
             <div className="vm-recibo-caja">
               <div className="tk-head"><b>{t.reserva} {boletos[0].codigo}{boletos.length > 1 ? ` +${boletos.length - 1}` : ''}</b><span className="vv-chip is-pocos">{t.estados.reservado}</span></div>
@@ -323,7 +323,7 @@ export default function ModalCompra({ viaje, inicial = [], siguiente, onCerrar }
                 <div><dt>{t.cargoPorServicio} × {boletos.length}</dt><dd>L {boletos.length * CARGO_SERVICIO}</dd></div>
                 <div className="tk-total"><dt>{t.total}</dt><dd>L {total}</dd></div>
               </dl>
-              <span className="vm-agencia">PagoExpress</span>
+              <span className="vm-agencia">{metodo === 'tarjeta' ? t.tarjetaPrueba : 'PagoExpress'}</span>
             </div>
 
             {boletos.map(b => (
