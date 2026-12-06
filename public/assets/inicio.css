@@ -39,47 +39,17 @@
 
 /* ── App-frame (sections-library.md, app-frame: the recipe's page CSS) ── */
 .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
-.app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
-.app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
-.app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
-.app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
 @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
 @media (max-width: 1023px) {
   .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .app > .app__pane--list { max-height: 252px; }
-  .app > .app__pane--list::after { display: none; }
-  .app .ui-win__side { display: none; }
-  .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
-  .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
 }
 @media (max-width: 639px) {
   .app.ui { grid-template-rows: minmax(0, 1fr); }
-  .app > .app__pane--list { display: none; }
-  .app > .app__pane + .app__pane { border-top: 0; }
 }
-.ui-win__row.is-open { background: color-mix(in oklab, #d7263d 14%, transparent); }
 
 /* the open pane: the bus's seat map, front to back */
-.mapa { padding: 20px 24px; display: grid; gap: 16px; align-content: start; font: 400 14px/1.4 var(--font-text); }
-.mapa__head { display: flex; justify-content: space-between; align-items: start; gap: 16px; flex-wrap: wrap; }
-.mapa__head b { display: block; font-weight: 500; font-size: 16px; }
-.mapa__head small { color: var(--u-muted); font-size: 13px; }
-.mapa__leyenda { display: flex; gap: 14px; font-size: 13px; color: var(--u-muted); }
-.mapa__leyenda span { display: inline-flex; align-items: center; gap: 6px; }
-.mapa__leyenda i { width: 12px; height: 12px; border-radius: 4px; border: 1px solid var(--u-line); }
-.mapa__leyenda .m-ocupado { background: var(--u-line); }
-.mapa__leyenda .m-tuyo { background: #d7263d; border-color: #d7263d; }
-.mapa__bus { justify-self: center; display: grid; gap: 8px; padding: 16px 20px; border: 1px solid var(--u-line); border-radius: 28px 28px 14px 14px; }
-.mapa__frente { justify-self: center; font-size: 13px; color: var(--u-muted); padding-bottom: 4px; }
-.mapa__fila { display: grid; grid-template-columns: repeat(2, 40px) 28px repeat(2, 40px); gap: 8px; }
-.mapa__asiento { height: 36px; display: grid; place-items: center; border: 1px solid var(--u-line); border-radius: 8px; font-size: 13px; }
-.mapa__asiento.is-ocupado { background: var(--u-line); color: var(--u-muted); }
-.mapa__asiento.is-tuyo { background: #d7263d; border-color: #d7263d; color: #fff; font-weight: 500; }
-.mapa__pie { display: flex; justify-content: space-between; align-items: center; font-weight: 500; }
-.mapa__btn { background: #d7263d; color: #fff; }
 
 /* ── Payment split: the booking slip ── */
-.recibo-pos { --w: 420px; --ay: 56px; }
 .recibo { padding: 20px 24px; display: grid; gap: 12px; font: 400 14px/1.4 var(--font-text); }
 .recibo__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .recibo__head b { font-weight: 500; font-size: 15px; }
@@ -115,7 +85,6 @@
 
 
 /* the drawn panels take the UI kit's ink, not the lit ground's dark ink around them */
-.recibo, .mini, .mapa { color: var(--u-ink); }
 .d-win--dark .d-row b { color: #eceef0; }
 .d-win--dark .d-row small { color: #9aa0a6; }
 
@@ -239,19 +208,11 @@ html[data-tema="claro"] :is(.frame .recibo, .panel:has(> .foto-panel) .mini) {
   main > section#prices.g2 > .wrap { display: block; }
 }
 
-/* routes are links: a row or a city card opens the results for that pair */
-.rows > li:has(> .ruta-link) { display: block; padding: 0; }
-/* the hover tint is a shadow ring, so the row's box stays on the column's edges */
-.ruta-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-1) var(--s-5); padding-block: var(--s-4);
-  color: inherit; text-decoration: none; border-radius: 6px; transition: background-color .2s, box-shadow .2s, color .2s; }
-.ruta-link:hover, .ruta-link:focus-visible { --tinte: color-mix(in srgb, #d7263d 14%, transparent); background: var(--tinte); box-shadow: 0 0 0 8px var(--tinte); }
-.ruta-link:hover .rows__value, .ruta-link:focus-visible .rows__value { color: #d7263d; }
-html[data-tema="claro"] .ruta-link:hover .rows__value { color: #b51f33; }
+/* city cards (phones) open the results for their cheapest route */
 .ciudad:hover, .ciudad:focus-visible { border-color: #d7263d; transform: translateY(-2px); }
 
 /* two-screen sections (.g2) without the screen-sized gap between their two halves */
 main > section.g2 > .wrap { grid-template-rows: auto auto !important; row-gap: var(--s-8) !important; }
-/* the seat-map window filled the rest of a screen-tall section; with sections at content height it keeps its own */
 /* the route ring (RedRutas.tsx): pick an origin, then a destination; the red line is that route */
 .red-rutas { overflow: hidden; border-radius: var(--r-lg, 24px); }
 .rr-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -298,8 +259,6 @@ main > section.g2 > .wrap { grid-template-rows: auto auto !important; row-gap: v
 .clase-punto, .d-side i[data-clase] { background: var(--clase) !important; }
 .d-side i[data-clase] { border-radius: 50% !important; }
 /* taken seats hatched, as in the real booking window */
-.mapa__asiento.is-ocupado { background: repeating-linear-gradient(135deg, rgb(255 255 255 / .06) 0 4px, rgb(255 255 255 / .14) 4px 8px) !important; }
-html[data-tema="claro"] .mapa__asiento.is-ocupado { background: repeating-linear-gradient(135deg, rgb(0 0 0 / .04) 0 4px, rgb(0 0 0 / .1) 4px 8px) !important; }
 /* hero window: a narrower filter column and content-sized price and seats, so company names stay whole */
 .hero__art .d-win__body { grid-template-columns: 124px minmax(0, 1fr) !important; }
 .hero__art .d-row { grid-template-columns: 52px minmax(0, 1fr) auto auto !important; }

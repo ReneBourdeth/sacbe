@@ -146,15 +146,39 @@ export async function getMisBoletos(usuarioId: string) {
 // ── Bus company panel (/panel) ─────────────────────────────
 // Staff rows are only visible to staff of that company (docs/panel-empresa.sql).
 
-/** Company the logged-in user manages, or null if they are not staff. */
+/**
+ * Company the panel works as, or null if the user is not staff: the staff member's own company,
+ * or for an admin the company they picked (mi_empresa() in docs/admin-y-arreglos.sql).
+ */
 export async function getMiEmpresa() {
-  const { data, error } = await createClient()
-    .from('empresa_usuarios')
-    .select('empresa_id, empresas ( nombre )')
-    .maybeSingle()
-
+  const sb = createClient()
+  const { data: id, error } = await sb.rpc('mi_empresa')
   if (error) throw new Error(error.message)
-  return data as { empresa_id: string; empresas: { nombre: string } | null } | null
+  if (!id) return null
+  const { data, error: e2 } = await sb.from('empresas').select('nombre').eq('id', id).single()
+  if (e2) throw new Error(e2.message)
+  return { empresa_id: id as string, empresas: { nombre: data.nombre as string } }
+}
+
+/** Whether the user is a Sacbé admin; false until docs/admin-y-arreglos.sql has been run. */
+export async function soyAdmin() {
+  const { data, error } = await createClient().rpc('soy_admin')
+  return !error && data === true
+}
+
+export type ResumenEmpresa = { empresa_id: string; nombre: string; rutas: number; viajes_proximos: number; boletos_vendidos: number; ingresos: number }
+
+/** Admin: every company with its routes, trips still to leave, tickets sold and money taken. */
+export async function getResumenEmpresas(): Promise<ResumenEmpresa[]> {
+  const { data, error } = await createClient().rpc('resumen_empresas')
+  if (error) throw new Error(error.message)
+  return (data ?? []).map((f: ResumenEmpresa) => ({ ...f, ingresos: Number(f.ingresos) })) // numeric arrives as a string
+}
+
+/** Admin: the company the panel works as from now on. */
+export async function elegirEmpresa(empresaId: string) {
+  const { error } = await createClient().rpc('elegir_empresa', { p_empresa_id: empresaId })
+  if (error) throw new Error(error.message)
 }
 
 /** A company's trips on one day, with the passenger list of each, earliest first. */
@@ -182,7 +206,7 @@ export async function getViajesEmpresa(empresaId: string, fecha: string) {
 
 export type BoletoValidado = { nombre: string; asiento: string; salida: string; origen: string; destino: string }
 
-/** Boarding check: marks a paid ticket of the staff's company as used. Errors: NO_ENCONTRADO, YA_USADO, NO_PAGADO, NO_VALIDO. */
+/** Boarding check: marks a paid ticket of the staff's company as used, on the trip's day. Errors: NO_ENCONTRADO, YA_USADO, NO_PAGADO, NO_VALIDO, OTRO_DIA. */
 export async function validarBoleto(codigo: string): Promise<BoletoValidado> {
   const { data, error } = await createClient().rpc('validar_boleto', { p_codigo: codigo.trim() })
   if (error) throw new Error(error.message)

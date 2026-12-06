@@ -12,15 +12,17 @@ Intercity bus tickets for Honduras: search a route, pick seats on a map of the b
 - Search 15 routes between six cities (San Pedro Sula, Tegucigalpa, La Ceiba, Comayagua, Choluteca, Copán Ruinas), one way or round trip.
 - Pick a departure and up to 6 seats on a live seat map (seats taken by others update without reloading).
 - Buy without an account: confirmation by email or WhatsApp. Or sign in with an email link (no password).
-- Pay cash at PagoExpress; get one QR ticket per seat; download it or send it to WhatsApp.
+- Pay cash at PagoExpress; get one QR ticket per seat; download it or send it to WhatsApp. Unpaid reservations expire after 24 hours (or when the bus leaves) and the seat goes back on sale.
 - See tickets in *Mis boletos*; cancel before departure (paid tickets are refunded by the company).
 - Spanish / English, light / night mode, phone, tablet and desktop.
 
 **Bus companies** (`/panel`, staff email + password)
-- Scan a ticket's QR with the phone camera (or type the code) to board it.
+- Scan a ticket's QR with the phone camera (or type the code) to board it, on the day of the trip.
 - See each day's trips and passengers; mark cash payments as paid and refunds as paid back.
 - Create routes and trips, change a trip's time or price.
 - Revenue by route for any date range.
+
+**Sacbé admins** (same `/panel`): a table of every company (routes, upcoming trips, tickets sold, revenue); **Abrir** makes the panel work as that company.
 
 ## How it is built
 
@@ -35,6 +37,7 @@ Intercity bus tickets for Honduras: search a route, pick seats on a map of the b
 **Rules the code follows**
 - The browser only holds the public (publishable) Supabase key. What each person may read or change is decided by row-level security in the database (`docs/schema.sql`, `docs/panel-empresa.sql`).
 - Everything that changes data runs as one SQL function, in one transaction: booking (`reservar_varios`), cancelling, marking paid, validating a ticket. The browser never sends a price or a user id that the database trusts.
+- Every staff rule goes through one function, `mi_empresa()`: the staff member's company, or the company an admin picked. That is all admin mode needed.
 - A seat is taken by one `update … where estado = 'disponible'`, so two people can never get the same seat.
 - Ticket codes (`SCB-XXXX-XXXX-XXXX`, 60 random bits) come from the browser's secure random generator, so they can't be guessed.
 - Every text the user sees is in `src/lib/i18n.tsx` (or `src/app/inicio-textos.ts` for the home page), in Spanish and English.
@@ -48,7 +51,7 @@ src/
     resultados/           /resultados  departures window, seat map, booking window (ModalCompra)
     mis-viajes/           /mis-viajes  my tickets
     entrar/               /entrar      email-link sign-in (+ /callback)
-    panel/                /panel       company panel: scanner, schedules, revenue
+    panel/                /panel       company panel: scanner, schedules, revenue; admin mode (Admin.tsx)
     creditos/             /creditos    photo credits
     qr/[codigo]/          /qr/<code>   a ticket's QR as a PNG
     icon1.svg, apple-icon1.png         tab and iPhone icons
@@ -61,7 +64,7 @@ docs/                     database SQL (run in order, below) and logo masters (d
 
 ## Run it locally
 
-1. **Supabase:** create a project. In the SQL Editor run, in this order: `docs/schema.sql`, `docs/sprint1-reservas.sql`, `docs/asientos-trigger.sql`, `docs/panel-empresa.sql`, `docs/cancelaciones.sql`, and optionally `docs/viajes-demo.sql` (demo trips for 30 days). Then run `docs/pruebas.sql`: every row must say `ok = true`.
+1. **Supabase:** create a project. In the SQL Editor run, in this order: `docs/schema.sql`, `docs/sprint1-reservas.sql`, `docs/asientos-trigger.sql`, `docs/panel-empresa.sql`, `docs/cancelaciones.sql`, `docs/admin-y-arreglos.sql` (admin mode, seat expiry, boarding-day check), and optionally `docs/viajes-demo.sql` (demo trips for 30 days). Then run `docs/pruebas.sql`: every row must say `ok = true`. To make yourself an admin, run the last line of `docs/admin-y-arreglos.sql` with your login's email.
 2. In Supabase → Authentication → URL Configuration, set the Site URL to your address and add `http://localhost:3000/**` to the redirect URLs. Turn on anonymous sign-ins (guest checkout uses them).
 3. Copy `env.example` to `.env.local` and fill in the project URL and publishable key.
 4. Run:
@@ -80,7 +83,7 @@ npm run build
 
 ## Limits and next steps
 
-- Card payments are a demo; real cards need a Stripe test account.
+- Only cash payment exists; cards need a Stripe account (issue #12).
 - Supabase's free email sends about 2 emails an hour; a free SMTP service (e.g. Gmail) would lift it.
 - Automatic WhatsApp messages are paid, so passengers send their tickets to themselves.
 - The free database pauses after 7 days without use; demo trips must be reloaded after they run out (`docs/viajes-demo.sql`).
