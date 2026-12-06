@@ -1,273 +1,91 @@
-# Sacbé — Plataforma Nacional de Transporte 🚌
+# Sacbé
 
-> Conectando destinos, uniendo personas.
+Intercity bus tickets for Honduras: search a route, pick seats on a map of the bus, pay cash at PagoExpress and board with a QR code. Bus companies get a panel to scan tickets, confirm payments and manage their trips.
 
-Built with **Next.js 14**, **Supabase**, deployed on **Vercel**, source on **GitHub**.
+**Live:** https://sacbe-theta.vercel.app · **User manual:** [Sacbé User Manual](https://claude.ai/artifact/P5VkzKcz5TS21sNw12rRC3) · **Checklist:** [issue #26](https://github.com/ReneBourdeth/sacbe/issues/26)
 
----
+*Sacbé* is the Maya word for the white raised roads that joined their cities.
 
-## Stack
+## What it does
 
-| Layer | Tool |
-|-------|------|
-| Frontend | Next.js 14 (App Router) |
-| Database | Supabase (PostgreSQL) |
-| Auth | Supabase Auth (email link) |
-| Storage | Supabase Storage (QR PDFs) |
-| Hosting | Vercel |
-| Source | GitHub |
-| Payments | Stripe (Sprint 3) |
-| SMS | Twilio (Sprint 2) |
+**Passengers**
+- Search 15 routes between six cities (San Pedro Sula, Tegucigalpa, La Ceiba, Comayagua, Choluteca, Copán Ruinas), one way or round trip.
+- Pick a departure and up to 6 seats on a live seat map (seats taken by others update without reloading).
+- Buy without an account: confirmation by email or WhatsApp. Or sign in with an email link (no password).
+- Pay cash at PagoExpress; get one QR ticket per seat; download it or send it to WhatsApp.
+- See tickets in *Mis boletos*; cancel before departure (paid tickets are refunded by the company).
+- Spanish / English, light / night mode, phone, tablet and desktop.
 
----
+**Bus companies** (`/panel`, staff email + password)
+- Scan a ticket's QR with the phone camera (or type the code) to board it.
+- See each day's trips and passengers; mark cash payments as paid and refunds as paid back.
+- Create routes and trips, change a trip's time or price.
+- Revenue by route for any date range.
 
-## Branch Strategy
+## How it is built
+
+| Part | Tool |
+|---|---|
+| Web app | Next.js 14 (App Router), React 18, TypeScript |
+| Database, auth, live updates | Supabase: PostgreSQL with row-level security, SQL functions, Realtime, email-link and anonymous (guest) sign-in |
+| QR codes | `qrcode` (images made in the browser and by the `/qr/<code>` route) |
+| Hosting | Vercel (every push to `main` goes live) |
+| Design | the *taste* design skill (kit in `public/assets`), Figtree type, logo from the *logo-design* skill |
+
+**Rules the code follows**
+- The browser only holds the public (publishable) Supabase key. What each person may read or change is decided by row-level security in the database (`docs/schema.sql`, `docs/panel-empresa.sql`).
+- Everything that changes data runs as one SQL function, in one transaction: booking (`reservar_varios`), cancelling, marking paid, validating a ticket. The browser never sends a price or a user id that the database trusts.
+- A seat is taken by one `update … where estado = 'disponible'`, so two people can never get the same seat.
+- Ticket codes (`SCB-XXXX-XXXX-XXXX`, 60 random bits) come from the browser's secure random generator, so they can't be guessed.
+- Every text the user sees is in `src/lib/i18n.tsx` (or `src/app/inicio-textos.ts` for the home page), in Spanish and English.
+
+## Project structure
 
 ```
-main       ← production. Every push here goes live on sacbe-theta.vercel.app
-  develop  ← testing. Everything is merged here first and checked on its Vercel preview
-    sprint-2   ← current sprint's work (sprint-3, sprint-4 later)
+src/
+  app/                    pages (folder = URL)
+    page.tsx, InicioCliente.tsx, inicio-textos.ts, RedRutas.tsx   /  home: search, route map, sample windows
+    resultados/           /resultados  departures window, seat map, booking window (ModalCompra)
+    mis-viajes/           /mis-viajes  my tickets
+    entrar/               /entrar      email-link sign-in (+ /callback)
+    panel/                /panel       company panel: scanner, schedules, revenue
+    creditos/             /creditos    photo credits
+    qr/[codigo]/          /qr/<code>   a ticket's QR as a PNG
+    icon1.svg, apple-icon1.png         tab and iPhone icons
+  components/             shared UI: top bar and footer, departures window, macaw logo, switches
+  lib/                    logic without UI: api.ts (every database call), i18n, dates, prices, QR, phone numbers
+  styles/globals.css      colours, type and layout of the inner pages
+public/assets/            the taste design kit (home page) and inicio.css
+docs/                     database SQL (run in order, below) and logo masters (docs/logo)
 ```
 
-**Rules**
-1. **Never commit straight to `main`.** Work happens on the sprint branch.
-2. When a feature works on `sprint-N`: open a Pull Request **`sprint-N` → `develop`**.
-   Vercel builds a preview link for it, so you can test it like the real site.
-3. When `develop` is stable: Pull Request **`develop` → `main`**. Merging it publishes the site.
-4. When a sprint is finished, tag it so you can always find that version:
-   `git tag -a v0.2-sprint-2 -m "Sprint 2 complete" && git push origin v0.2-sprint-2`
+## Run it locally
 
-Sprint 1 is tagged `v0.1-sprint-1`.
-
-## Sprints
-
-### Sprint 1 — MVP (Week 1–3)
-- [x] Project setup (GitHub + Vercel + Supabase)
-- [x] Database schema
-- [x] Homepage with search
-- [x] Results page with seat map
-- [x] Booking flow (no real payment yet)
-- [x] QR generation
-
-### Sprint 2 — Auth & Payments (Week 4–6)
-- [x] Supabase Auth with email sign-in link (phone/WhatsApp sign-in would need a paid SMS service)
-- [x] User registration / login
-- [ ] Stripe card payments
-- [x] PagoExpress cash flow (payment code; staff confirm in the panel)
-- [x] My tickets page
-- [ ] WhatsApp notifications — free "share via WhatsApp" button done; automatic messages need a paid service
-
-### Sprint 3 — Company Dashboard (Week 7–9)
-- [x] Company admin panel (`/panel`: password login, trips per day, passenger list, mark cash payments)
-- [x] Route & schedule management (add routes and trips, change a trip's time or price)
-- [x] QR validation scanner (camera or typed code; marks tickets as used)
-- [x] Revenue reports (paid and unpaid tickets per route, any date range)
-- [x] Cancellations & refunds (passengers cancel before departure; staff mark refunds paid back)
-
-**Also done:** Spanish/English switch, phone and tablet layout, black high-contrast theme, sign-in required to book (max 6 seats per trip).
-
-### Sprint 4 — Scale (Week 10–12)
-- [ ] PWA (installable app)
-- [ ] Push notifications
-- [ ] Guatemala / El Salvador routes
-- [ ] Multi-currency
-- [ ] AI customer support
-
----
-
-## Step-by-Step Setup
-
-### Step 1 — GitHub
-
-```bash
-# 1. Create repo at github.com/new
-#    Name: sacbe
-#    Private or Public, your choice
-#    Add README: NO (we have ours)
-
-# 2. Clone it locally
-git clone https://github.com/YOUR_USERNAME/sacbe.git
-cd sacbe
-
-# 3. Copy all project files into this folder
-# 4. Initial commit
-git add .
-git commit -m "chore: initial project setup"
-git push origin main
-
-# 5. Create branches
-git checkout -b develop
-git push origin develop
-
-git checkout -b sprint-1
-git push origin sprint-1
-```
-
-### Step 2 — Supabase
-
-```bash
-# 1. Go to supabase.com → New Project
-#    Name: sacbe
-#    Password: (save this, it's your DB password)
-#    Region: US East (closest to Honduras)
-
-# 2. Once created, go to SQL Editor and run these files IN THIS ORDER
-#    (paste each one, Run, wait for "Success"):
-#      1. docs/schema.sql            tables and basic security rules
-#      2. docs/sprint1-reservas.sql  safe booking (one or several seats)
-#      3. docs/asientos-trigger.sql  seats are created for every new trip
-#      4. docs/panel-empresa.sql     bus company panel and its rules
-#      5. docs/cancelaciones.sql     cancellations and refunds
-#      6. docs/viajes-demo.sql       demo trips for the next 30 days (optional)
-#    Then run docs/pruebas.sql: every row must say ok = true.
-#    Run docs/pruebas.sql again after ANY database change.
-
-# 3. Go to Project Settings → API Keys
-#    Copy: Project URL     → NEXT_PUBLIC_SUPABASE_URL
-#    Copy: publishable key → NEXT_PUBLIC_SUPABASE_ANON_KEY
-#    Never copy the secret / service_role key into the app or the repo.
-
-# 4. Go to Authentication → URL Configuration
-#    Site URL: your Vercel address; Redirect URLs: <that address>/** and http://localhost:3000/**
-#    (sign-in uses an email link, no SMS service needed)
-```
-
-### Step 3 — Vercel
-
-```bash
-# 1. Go to vercel.com → Add New Project
-#    Import your GitHub repo: sacbe
-
-# 2. Framework: Next.js (auto-detected)
-
-# 3. Environment Variables — add all of these:
-#    NEXT_PUBLIC_SUPABASE_URL
-#    NEXT_PUBLIC_SUPABASE_ANON_KEY
-#    SUPABASE_SERVICE_ROLE_KEY
-#    STRIPE_SECRET_KEY          (from stripe.com)
-#    NEXT_PUBLIC_STRIPE_PUB_KEY
-#    TWILIO_SID
-#    TWILIO_TOKEN
-#    TWILIO_FROM
-
-# 4. Deploy — Vercel auto-deploys every push to main
-#    Every branch also gets its own preview URL
-```
-
-### Step 4 — Local Development
+1. **Supabase:** create a project. In the SQL Editor run, in this order: `docs/schema.sql`, `docs/sprint1-reservas.sql`, `docs/asientos-trigger.sql`, `docs/panel-empresa.sql`, `docs/cancelaciones.sql`, and optionally `docs/viajes-demo.sql` (demo trips for 30 days). Then run `docs/pruebas.sql`: every row must say `ok = true`.
+2. In Supabase → Authentication → URL Configuration, set the Site URL to your address and add `http://localhost:3000/**` to the redirect URLs. Turn on anonymous sign-ins (guest checkout uses them).
+3. Copy `env.example` to `.env.local` and fill in the project URL and publishable key.
+4. Run:
 
 ```bash
 npm install
-cp .env.example .env.local
-# Fill in .env.local with your keys
-
-npm run dev
-# → http://localhost:3000
+npm run dev     # http://localhost:3000
+npm test        # unit tests (node --test)
+npm run lint
+npm run build
 ```
 
-### Step 5 — Daily workflow
+## Branches and releases
 
-```bash
-# 1. Start from the sprint branch, up to date
-git checkout sprint-2
-git pull
+`sprint-2` is where work happens. A release fast-forwards `develop` to it, merges it into `main` and pushes all three; Vercel deploys `main`. CI (`.github/workflows/ci.yml`) runs lint, tests and a build on every push. Commit messages start with `feat:`, `fix:`, `design:`, `docs:` or `chore:`.
 
-# 2. Work, and commit small steps with clear messages (see below)
-git add .
-git commit -m "feat: PagoExpress cash payment reference"
-git push
+## Limits and next steps
 
-# 3. Feature done? On GitHub: Pull requests → New → base: develop ← compare: sprint-2
-#    Check the Vercel preview link in the PR, then merge.
+- Card payments are a demo; real cards need a Stripe test account.
+- Supabase's free email sends about 2 emails an hour; a free SMTP service (e.g. Gmail) would lift it.
+- Automatic WhatsApp messages are paid, so passengers send their tickets to themselves.
+- The free database pauses after 7 days without use; demo trips must be reloaded after they run out (`docs/viajes-demo.sql`).
+- Ideas: installable app (PWA), push reminders, routes to Guatemala and El Salvador.
 
-# 4. Release: Pull request develop → main, merge → the live site updates.
-```
+## Credits
 
-**Commit message prefixes**
-
-| Prefix | Use for |
-|--------|---------|
-| `feat:` | a new feature |
-| `fix:` | a bug fix |
-| `refactor:` | reorganizing code without changing behavior |
-| `style:` | look and layout |
-| `docs:` | README, comments |
-| `chore:` | setup, dependencies, config |
-
-# Start Sprint 2 work
-git checkout sprint-2
-git pull origin develop
-
-# Work, commit often
-git add .
-git commit -m "feat: add phone OTP registration"
-git push origin sprint-2
-
-# When sprint is done → open Pull Request on GitHub
-# sprint-2 → develop → review → merge
-# develop → main → auto-deploys to Vercel production
-```
-
----
-
-## Environment Variables
-
-Copy `.env.example` to `.env.local` and fill in:
-
-```
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
-NEXT_PUBLIC_STRIPE_PUB_KEY=
-STRIPE_SECRET_KEY=
-TWILIO_SID=
-TWILIO_TOKEN=
-TWILIO_FROM=
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-```
-
----
-
-## Project Structure
-
-```
-sacbe/
-├── src/
-│   ├── app/                      # Pages (Next.js App Router: folder = URL)
-│   │   ├── page.tsx              # /            Home + trip search
-│   │   ├── resultados/           # /resultados  Search results + booking
-│   │   │   ├── ResultadosClient  #   list, filters, layout
-│   │   │   ├── TarjetaViaje      #   one trip card
-│   │   │   ├── ResumenSeleccion  #   "Tu selección" price box
-│   │   │   ├── ModalCompra       #   4-step booking window
-│   │   │   ├── MapaAsientos      #   bus seat map
-│   │   │   ├── useAsientos       #   loads seats + live updates
-│   │   │   └── estilos.ts        #   shared styles
-│   │   ├── entrar/               # /entrar      Email sign-in (+ /callback)
-│   │   └── mis-viajes/           # /mis-viajes  My tickets
-│   ├── components/               # Shared UI: SiteHeader, AuthLink, LangToggle, Simbolos (macaw + Copán drawings)
-│   ├── lib/                      # Logic with no UI
-│   │   ├── api.ts                #   every Supabase query/booking call
-│   │   ├── supabase.ts           #   client + database types
-│   │   ├── i18n.tsx              #   Spanish/English texts
-│   │   ├── fecha.ts              #   Honduras time helpers
-│   │   ├── terminales.ts         #   terminal codes → city names
-│   │   ├── precios.ts            #   service fee
-│   │   ├── qr.ts                 #   QR image generation
-│   │   └── navegacion.ts         #   safe redirects
-│   └── styles/globals.css        # Honduran palette, fonts, motifs, responsive layout (sb-* classes)
-├── docs/
-│   ├── schema.sql                # Tables, RLS policies
-│   ├── sprint1-reservas.sql      # reservar_asiento() booking function
-│   └── asientos-trigger.sql      # auto-create seats for new trips
-└── .github/workflows/ci.yml      # Lint + build on every push
-```
-
-**Coding conventions**
-- Data access only through `src/lib/api.ts` — pages never write queries.
-- Anything that changes data runs as a database function (safe, atomic); the browser is never trusted with prices or user IDs.
-- One component, one job. If a file grows past ~250 lines, split it.
-- Every text the user sees goes in `i18n.tsx` (both `es` and `en`).
-- Comments explain **why**, not what.
-
-## Sacbé · Honduras → Centroamérica
+Photographs from Wikimedia Commons, credited on [/creditos](https://sacbe-theta.vercel.app/creditos). Design kit: taste skill (MIT, `public/assets/LICENSE-taste-skill.txt`). Logo made with the logo-design skill (MIT).

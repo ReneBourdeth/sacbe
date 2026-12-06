@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, develop, sprint-1, sprint-2, sprint-3, sprint-4]
+    branches: [main, develop, sprint-2]
   pull_request:
     branches: [main, develop]
 
@@ -34,4 +34,3 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL:       ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY:  ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-          NEXT_PUBLIC_STRIPE_PUB_KEY:     ${{ secrets.NEXT_PUBLIC_STRIPE_PUB_KEY }}
