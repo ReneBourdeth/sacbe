@@ -83,10 +83,10 @@ npm run build
 
 ## Limits and next steps
 
-- Only cash payment exists; cards need a Stripe account (issue #12).
+- Only cash payment works. The card option is a mockup of the form, labeled as a demo, with its fields and the confirm button turned off; real cards need Stripe (issue #12).
 - Supabase's free email sends about 2 emails an hour; a free SMTP service (e.g. Gmail) would lift it.
 - Automatic WhatsApp messages are paid, so passengers send their tickets to themselves.
-- The free database pauses after 7 days without use; demo trips must be reloaded after they run out (`docs/viajes-demo.sql`).
+- The free database pauses after 7 days without use; demo trips must be reloaded after they run out (`docs/viajes-demo.sql`; the current ones run until January 5, 2027).
 - Ideas: installable app (PWA), push reminders, routes to Guatemala and El Salvador.
 
 ## Credits

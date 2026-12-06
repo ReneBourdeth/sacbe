@@ -40,6 +40,8 @@ export default function ModalCompra({ viaje, inicial = [], siguiente, onCerrar }
   const [paso, setPaso] = useState<Paso>(inicial.length ? 2 : 1)
   const [elegidos, setElegidos] = useState<Asiento[]>(inicial)
   const [pasajeros, setPasajeros] = useState<Record<string, Pasajero>>({}) // by seat id
+  // cash is the only real payment; 'tarjeta' shows a mockup of the card form that can't book
+  const [metodo, setMetodo] = useState<'efectivo' | 'tarjeta'>('efectivo')
   const [enviando, setEnviando] = useState(false)
   const [logueado, setLogueado] = useState(true) // assume yes until checked, to avoid a flash
   // guests only: the confirmation goes by email (Supabase sends it) or to their WhatsApp (they send it to themselves)
@@ -264,11 +266,30 @@ export default function ModalCompra({ viaje, inicial = [], siguiente, onCerrar }
         {paso === 3 && (
           <div>
             <div style={S.mTitle}>{t.metodoPago}</div>
-            {/* Cash at PagoExpress is the only way to pay; card payments need Stripe (issue #12).
-                A card form that looked real but saved unpaid tickets as "Pagado" was removed. */}
-            <div style={S.infoEfectivo}>
-              💵 {t.efectivoInfoA} <strong style={{ color: 'var(--tinta)' }}>PagoExpress</strong>.
+            <div style={S.metodos}>
+              {(['efectivo', 'tarjeta'] as const).map(m => (
+                <button key={m} type="button" aria-pressed={metodo === m} style={{ ...S.metodo, ...(metodo === m ? S.metodoOn : {}) }} onClick={() => setMetodo(m)}>
+                  <div>{m === 'tarjeta' ? '💳' : '💵'}</div>
+                  <div style={{ fontSize: '.95rem', fontWeight: 500, color: 'var(--tinta)' }}>{m === 'tarjeta' ? t.tarjeta : t.efectivo}</div>
+                </button>
+              ))}
             </div>
+            {metodo === 'efectivo' ? (
+              <div style={S.infoEfectivo}>
+                {t.efectivoInfoA} <strong style={{ color: 'var(--tinta)' }}>PagoExpress</strong>.
+              </div>
+            ) : (
+              // A mockup of the card form: it can't be filled in or sent. Real cards need Stripe (issue #12),
+              // and card numbers must never pass through our own code.
+              <>
+                <p role="note" className="vm-demo">{t.tarjetaDemo}</p>
+                <div className="sb-form2" aria-disabled="true" style={{ opacity: .55, marginTop: '.875rem' }}>
+                  <div style={{ ...S.ff, gridColumn: '1/-1' }}><label style={S.ffLabel}>{t.numTarjeta}</label><input style={S.ffInput} placeholder="4242 4242 4242 4242" disabled /></div>
+                  <div style={S.ff}><label style={S.ffLabel}>{t.vencimiento}</label><input style={S.ffInput} placeholder={t.vencPlaceholder} disabled /></div>
+                  <div style={S.ff}><label style={S.ffLabel}>CVV</label><input style={S.ffInput} placeholder="123" disabled /></div>
+                </div>
+              </>
+            )}
 
             <dl className="tk-filas vm-recibo">
               <div><dt>{t.asiento}</dt><dd>{elegidos.map(a => a.numero).join(', ')}</dd></div>
@@ -278,7 +299,7 @@ export default function ModalCompra({ viaje, inicial = [], siguiente, onCerrar }
             </dl>
             <div style={{ display: 'flex', gap: '.5rem' }}>
               <button style={S.btnBack} onClick={() => setPaso(2)}>{t.atras}</button>
-              <button className="sb-btn" style={{ ...S.btnPagar, flex: 1, opacity: enviando ? .7 : 1 }} onClick={confirmarCompra} disabled={enviando}>
+              <button className="sb-btn" style={{ ...S.btnPagar, flex: 1, opacity: enviando || metodo === 'tarjeta' ? .5 : 1 }} onClick={confirmarCompra} disabled={enviando || metodo === 'tarjeta'}>
                 {enviando ? t.procesando : t.confirmarPagar}
               </button>
             </div>

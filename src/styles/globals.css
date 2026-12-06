@@ -372,3 +372,5 @@ html[data-tema="claro"] { --marca-placa: #fff; --marca-borde: #e2e2e2; --marca-p
 .tramo small { font-size: .85rem; }
 .tramo:hover { border-color: var(--tinta); }
 .tramo.is-on { border-color: var(--guacamaya); background: color-mix(in srgb, var(--guacamaya) 14%, transparent); }
+/* the card form is a mockup: a clear note over it (ModalCompra) */
+.vm-demo { margin-top: .875rem; padding: .75rem 1rem; border: 1px dashed var(--amarillo); border-radius: var(--radio-campo); color: var(--tinta); font-size: .92rem; background: color-mix(in srgb, var(--amarillo) 10%, transparent); }
